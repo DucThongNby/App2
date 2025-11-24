@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#16a34a" />
+  <title>Smart Garden</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Icon lib -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: radial-gradient(circle at top, #1f2933 0, #020617 55%);
+      color: #e5e7eb;
+    }
+
+    .card {
+      background: radial-gradient(circle at top left, #1f2937, #020617);
+      border-radius: 20px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 18px 20px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.9);
+    }
+
+    .input-base {
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      border-radius: 0.75rem;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e5e7eb;
+      font-size: 0.875rem;
+      outline: none;
+    }
+    .input-base:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1.1rem;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.7);
+      background: rgba(15, 23, 42, 0.9);
+      color: #e0f2fe;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-primary:hover {
+      background: rgba(56, 189, 248, 0.15);
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.9);
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div class="max-w-5xl mx-auto py-6 px-4 space-y-6">
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div
+          class="w-10 h-10 rounded-full flex items-center justify-center text-2xl"
+          style="
+            background: radial-gradient(circle at 30% 30%, #4ade80, #16a34a);
+          "
+        >
+          🌿
+        </div>
+        <div>
+          <h1 class="text-2xl font-semibold">Smart Garden</h1>
+          <p class="text-xs text-slate-400">
+            ESP32 • DHT11 • Soil • Fan Control
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-end gap-1">
+        <div
+          id="pwa-status"
+          class="text-[11px] px-3 py-1 rounded-full border border-emerald-500/60 text-emerald-300"
+        >
+          PWA ready
+        </div>
+        <div
+          id="ip-badge"
+          class="text-[11px] px-3 py-1 rounded-full border border-sky-500/60 text-sky-200"
+        >
+          IP: chưa cấu hình
+        </div>
+      </div>
+    </header>
+
+    <!-- Sensors row -->
+    <section class="grid gap-4 md:grid-cols-3">
+      <div class="card">
+        <div class="flex items-center gap-2 mb-2">
+          <i data-lucide="thermometer" class="w-5 h-5"></i>
+          <span class="text-sm text-slate-200">Nhiệt độ</span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="tempVal" class="text-3xl font-semibold text-orange-400"
+            >0.0</span
+          >
+          <span class="text-sm text-slate-400">°C</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center gap-2 mb-2">
+          <i data-lucide="droplets" class="w-5 h-5"></i>
+          <span class="text-sm text-slate-200">Độ ẩm không khí</span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="humidityVal" class="text-3xl font-semibold text-sky-400"
+            >0.0</span
+          >
+          <span class="text-sm text-slate-400">%</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center gap-2 mb-2">
+          <i data-lucide="sprout" class="w-5 h-5"></i>
+          <span class="text-sm text-slate-200">Độ ẩm đất</span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="soilVal" class="text-3xl font-semibold text-emerald-400"
+            >0.0</span
+          >
+          <span class="text-sm text-slate-400">%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Camera + Settings in 2 columns on desktop -->
+    <section class="grid gap-4 lg:grid-cols-[2fr,1fr]">
+      <!-- Camera -->
+      <div class="card">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="camera" class="w-5 h-5"></i>
+            <h2 class="text-base font-medium">Camera quan sát</h2>
+          </div>
+          <a
+            id="historyLink"
+            href="#"
+            target="_blank"
+            class="text-xs px-3 py-1 rounded-full border border-sky-400/70 text-sky-300 hover:bg-sky-500/10"
+          >
+            Xem lịch sử detect
+          </a>
+        </div>
+
+        <div
+          class="rounded-xl border border-slate-600 overflow-hidden bg-black/80 min-h-[220px] flex items-center justify-center relative"
+        >
+          <img
+            id="camFrame"
+            src=""
+            alt="Chưa có IP máy chủ"
+            class="w-full h-full object-contain"
+          />
+          <div
+            id="camOverlay"
+            class="absolute inset-0 flex flex-col items-center justify-center text-xs text-slate-300 bg-black/40"
+          >
+            <i data-lucide="video-off" class="w-8 h-8 mb-2"></i>
+            <span>Chưa có IP máy chủ. Hãy cấu hình ở khung bên phải.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="card h-fit">
+        <div class="flex items-center gap-2 mb-3">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <h2 class="text-base font-medium">Cài đặt IP</h2>
+        </div>
+
+        <div class="space-y-3 text-sm">
+          <div>
+            <label
+              for="ip-input"
+              class="block mb-1 text-xs font-medium text-slate-300"
+            >
+              Địa chỉ IP máy chủ camera / Flask AI
+            </label>
+            <input
+              id="ip-input"
+              type="text"
+              placeholder="VD: 192.168.1.14"
+              class="input-base"
+            />
+            <p class="mt-1 text-[11px] text-slate-400">
+              App sẽ dùng IP này để truy cập
+              <span class="text-sky-300">/stream</span> và
+              <span class="text-sky-300">/history</span>.
+            </p>
+          </div>
+
+          <button id="save-ip-btn" class="btn-primary w-full">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Lưu địa chỉ IP</span>
+          </button>
+
+          <p id="save-status" class="text-[11px] h-[1.2rem] flex items-center"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ----- ICONS -----
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
+
+    // ----- DOM ELEMENTS -----
+    const tempVal = document.getElementById("tempVal");
+    const humidityVal = document.getElementById("humidityVal");
+    const soilVal = document.getElementById("soilVal");
+
+    const ipInput = document.getElementById("ip-input");
+    const saveIpBtn = document.getElementById("save-ip-btn");
+    const saveStatus = document.getElementById("save-status");
+    const ipBadge = document.getElementById("ip-badge");
+
+    const camFrame = document.getElementById("camFrame");
+    const camOverlay = document.getElementById("camOverlay");
+    const historyLink = document.getElementById("historyLink");
+
+    let serverIp = localStorage.getItem("serverIp") || "";
+
+    function applyServerIp() {
+      if (serverIp) {
+        ipInput.value = serverIp;
+        ipBadge.textContent = "IP: " + serverIp;
+
+        const streamUrl = `http://${serverIp}:5000/stream`;
+        const historyUrl = `http://${serverIp}:5000/history`;
+
+        camFrame.src = streamUrl;
+        camFrame.alt = "ESP32-CAM Stream";
+        historyLink.href = historyUrl;
+
+        camOverlay.style.display = "none";
+
+        // handle error nếu stream không lên được
+        camFrame.onerror = () => {
+          camOverlay.style.display = "flex";
+          camOverlay.innerHTML = `
+            <i data-lucide="alert-triangle" class="w-8 h-8 mb-2 text-red-400"></i>
+            <span>Không thể kết nối stream tại ${streamUrl}</span>
+          `;
+          if (window.lucide) window.lucide.createIcons();
+        };
+      } else {
+        ipBadge.textContent = "IP: chưa cấu hình";
+        camFrame.src = "";
+        camFrame.alt = "Chưa có IP máy chủ";
+        camOverlay.style.display = "flex";
+        camOverlay.innerHTML = `
+          <i data-lucide="video-off" class="w-8 h-8 mb-2"></i>
+          <span>Chưa có IP máy chủ. Hãy cấu hình ở khung bên phải.</span>
+        `;
+        historyLink.href = "#";
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+
+    // ----- RANDOM DEMO SENSORS (bạn có thể bỏ sau khi nối backend thật) -----
+    setInterval(() => {
+      tempVal.innerText = (25 + Math.random() * 5).toFixed(1);
+      humidityVal.innerText = (50 + Math.random() * 20).toFixed(1);
+      soilVal.innerText = (40 + Math.random() * 20).toFixed(1);
+    }, 3000);
+
+    // ----- SAVE IP -----
+    saveIpBtn.addEventListener("click", () => {
+      const val = ipInput.value.trim();
+      if (!val) {
+        saveStatus.textContent = "Vui lòng nhập IP hợp lệ";
+        saveStatus.className =
+          "text-[11px] h-[1.2rem] flex items-center text-red-400";
+        return;
+      }
+      serverIp = val;
+      localStorage.setItem("serverIp", serverIp);
+      saveStatus.textContent = "Đã lưu IP: " + serverIp;
+      saveStatus.className =
+        "text-[11px] h-[1.2rem] flex items-center text-emerald-300";
+      applyServerIp();
+      setTimeout(() => {
+        saveStatus.textContent = "";
+      }, 2500);
+    });
+
+    // ----- INIT ON LOAD -----
+    window.addEventListener("load", () => {
+      if (window.lucide) window.lucide.createIcons();
+      applyServerIp();
+    });
+
+    // ----- SERVICE WORKER -----
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("sw.js")
+        .then(() => console.log("SW registered"))
+        .catch((err) => console.error("SW registration failed", err));
+    }
+  </script>
+</body>
+</html>
